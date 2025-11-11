@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌡️ IoT Dashboard ESP32 - HiveMQ Cloud</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+  <style>
+    /* ====== STYLE UMUM ====== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding-top: 40px;
+    }
+
+    h1 {
+      font-weight: 600;
+      font-size: 26px;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    /* ====== CARD ====== */
+    .dashboard {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 25px;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 25px;
+      width: 220px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+    }
+
+    .icon {
+      font-size: 40px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .value {
+      font-size: 34px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #00e0ff;
+      transition: color 0.3s;
+    }
+
+    .unit {
+      font-size: 18px;
+      color: #ccc;
+    }
+
+    footer {
+      margin-top: 50px;
+      font-size: 13px;
+      color: #ccc;
+      opacity: 0.8;
+    }
+
+    /* ====== ANIMASI NILAI ====== */
+    .updated {
+      animation: pulse 0.6s ease;
+    }
+
+    @keyframes pulse {
+      0% { color: #00e0ff; transform: scale(1.0); }
+      50% { color: #00ffaa; transform: scale(1.15); }
+      100% { color: #00e0ff; transform: scale(1.0); }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>📡 IoT Dashboard ESP32<br><small style="font-size:14px;opacity:0.8;">HiveMQ Cloud Realtime Data</small></h1>
+
+  <div class="dashboard">
+    <div class="card">
+      <span class="icon">🌡️</span>
+      <div class="value" id="suhu">--</div>
+      <div class="unit">°C</div>
+      <div>Suhu</div>
+    </div>
+
+    <div class="card">
+      <span class="icon">💧</span>
+      <div class="value" id="hum">--</div>
+      <div class="unit">%</div>
+      <div>Kelembapan</div>
+    </div>
+
+    <div class="card">
+      <span class="icon">💡</span>
+      <div class="value" id="lux">--</div>
+      <div class="unit">LDR</div>
+      <div>Cahaya</div>
+    </div>
+  </div>
+
+  <footer>
+    Created by <b>Yusuf Islam</b> — UTS IoT 2025 IFB309
+  </footer>
+
+  <script>
+    // === Konfigurasi HiveMQ Cloud ===
+    const options = {
+      username: "sensorsuhu",
+      password: "Yusufislam2023",
+      clean: true,
+      connectTimeout: 4000,
+      reconnectPeriod: 2000,
+    };
+
+    // === Koneksi via WebSocket TLS ===
+    const client = mqtt.connect("wss://296153f3427d471c860b0d3a61f9d1d0.s1.eu.hivemq.cloud:8884/mqtt", options);
+
+    client.on("connect", () => {
+      console.log("✅ Terhubung ke HiveMQ Cloud!");
+      client.subscribe("iot/esp32/data", (err) => {
+        if (!err) console.log("📡 Subscribe ke: iot/esp32/data");
+      });
+    });
+
+    client.on("message", (topic, message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        console.log("📩 Data diterima:", data);
+
+        updateValue("suhu", data.suhu.toFixed(1));
+        updateValue("hum", data.humidity.toFixed(1));
+        updateValue("lux", data.lux);
+      } catch (e) {
+        console.error("❌ Error parsing JSON:", e);
+      }
+    });
+
+    function updateValue(id, value) {
+      const el = document.getElementById(id);
+      el.textContent = value;
+      el.classList.add("updated");
+      setTimeout(() => el.classList.remove("updated"), 600);
+    }
+
+    client.on("error", (err) => {
+      console.error("⚠️ Error koneksi:", err);
+    });
+  </script>
+</body>
+</html>

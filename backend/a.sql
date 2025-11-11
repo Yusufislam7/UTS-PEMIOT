@@ -1,0 +1,7 @@
+CREATE TABLE data_sensor (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  suhu FLOAT,
+  humidity FLOAT,
+  lux INT,
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+);
